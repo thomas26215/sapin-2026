@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Joyeux Noël</title>
+<style>
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-content:center;gap:16px;padding:24px;box-sizing:border-box;text-align:center;background:linear-gradient(#08102a,#162559 48%,#3a4f88);color:#eef3ff;font:19px/1.5 Georgia,serif;color-scheme:dark}
+p{margin:0}
+</style>
+</head>
+<body>
+<p id="etat" role="status">La neige arrive…</p>
+<script>
+async function ouvrir() {
+  const etat = document.getElementById('etat');
+  const m = location.hash.match(/^#([\w-]{22})/);
+  if (!m) { etat.textContent = 'Il manque la fin du lien. Ouvre le lien complet que tu as reçu.'; return; }
+  let page;
+  try {
+    const r = await fetch('contenu.bin');
+    if (!r.ok) throw new TypeError('reseau');
+    const d = new Uint8Array(await r.arrayBuffer());
+    const brut = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/') + '=='), x => x.charCodeAt(0));
+    const k = await crypto.subtle.importKey('raw', brut, 'AES-GCM', false, ['decrypt']);
+    page = new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: d.slice(0, 12)}, k, d.slice(12)));
+  } catch (e) {
+    etat.textContent = e instanceof TypeError ? 'La connexion a échoué. Recharge la page.' : 'Ce lien est abîmé. Ouvre le lien complet que tu as reçu.';
+    return;
+  }
+  document.open(); document.write(page); document.close();
+}
+addEventListener('hashchange', () => location.reload());
+ouvrir();
+</script>
+</body>
+</html>
